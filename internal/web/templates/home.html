@@ -1,0 +1,136 @@
+{{define "content"}}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">overview</h1>
+      <p class="text-muted text-sm">caddy requests + pageview beacons, last {{.RangeLabel}}</p>
+    </div>
+    <form method="get" action="/"
+          hx-get="/" hx-target="body" hx-push-url="true">
+      <label class="sr-only" for="range">range</label>
+      <select class="input" id="range" name="range" aria-label="range">
+        <option value="24h" {{if eq .RangeKey "24h"}}selected{{end}}>24 hours</option>
+        <option value="7d" {{if eq .RangeKey "7d"}}selected{{end}}>7 days</option>
+        <option value="30d" {{if eq .RangeKey "30d"}}selected{{end}}>30 days</option>
+        <option value="90d" {{if eq .RangeKey "90d"}}selected{{end}}>90 days</option>
+      </select>
+      <button class="btn btn-primary" type="submit">refresh</button>
+    </form>
+  </div>
+
+  {{if .Error}}<div class="card notice notice-danger"><div class="card-body">{{.Error}}</div></div>{{end}}
+
+  {{if .Overview}}
+  <div class="stat-grid">
+    <div class="card stat-card"><div class="card-body">
+      <div class="stat-value">{{human .Overview.Requests}}</div>
+      <div class="stat-label">requests</div>
+    </div></div>
+    <div class="card stat-card"><div class="card-body">
+      <div class="stat-value text-accent">{{human .Overview.Pageviews}}</div>
+      <div class="stat-label">pageviews</div>
+    </div></div>
+    <div class="card stat-card"><div class="card-body">
+      <div class="stat-value">{{human .Overview.UniqueIPs}}</div>
+      <div class="stat-label">unique ips</div>
+    </div></div>
+    <div class="card stat-card"><div class="card-body">
+      <div class="stat-value{{if .Overview.Errors}} text-danger{{end}}">{{human .Overview.Errors}}</div>
+      <div class="stat-label">errors ({{pct .Overview.ErrorRate}})</div>
+    </div></div>
+    <div class="card stat-card"><div class="card-body">
+      <div class="stat-value">{{humanBytes .Overview.BytesWritten}}</div>
+      <div class="stat-label">bytes out</div>
+    </div></div>
+    <div class="card stat-card"><div class="card-body">
+      <div class="stat-value">{{ms .Overview.AvgDurationMs}}</div>
+      <div class="stat-label">avg duration</div>
+    </div></div>
+    <div class="card stat-card"><div class="card-body">
+      <div class="stat-value">{{human .Overview.Bots}}</div>
+      <div class="stat-label">bot requests</div>
+    </div></div>
+  </div>
+  {{end}}
+
+  <section class="card">
+    <div class="card-header">requests vs pageviews</div>
+    <div class="card-body">
+      {{if .Chart.Labels}}{{chart .Chart}}
+      <div class="chart-legend">
+        <span class="chart-legend-item"><span class="chart-swatch"></span>requests</span>
+        <span class="chart-legend-item"><span class="chart-swatch chart-swatch--success"></span>pageviews</span>
+      </div>
+      {{else}}<p class="chart-empty">no traffic in this range yet</p>{{end}}
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-header">hosts</div>
+      <div class="card-body">
+        {{if .Hosts}}<div class="chart-bars">
+          {{range .Hosts}}<div class="chart-bar-row">
+            <span class="chart-bar-label">{{.Name}}</span>
+            <span class="chart-bar-track"><span class="chart-bar" style="display:block;width:{{barWidth .Count (maxCount $.Hosts)}}%"></span></span>
+            <span class="chart-bar-value">{{human .Count}}</span>
+          </div>{{end}}
+        </div>{{else}}<p class="chart-empty">no requests</p>{{end}}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">top paths</div>
+      <div class="card-body">
+        {{if .Paths}}<div class="chart-bars">
+          {{range .Paths}}<div class="chart-bar-row">
+            <span class="chart-bar-label">{{.Name}}</span>
+            <span class="chart-bar-track"><span class="chart-bar chart-bar--muted" style="display:block;width:{{barWidth .Count (maxCount $.Paths)}}%"></span></span>
+            <span class="chart-bar-value">{{human .Count}}</span>
+          </div>{{end}}
+        </div>{{else}}<p class="chart-empty">no requests</p>{{end}}
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-header">statuses</div>
+    <div class="card-body">
+      {{if .Statuses}}<table class="table table-compact table-hover">
+        <thead><tr><th>status</th><th class="num">requests</th></tr></thead>
+        <tbody>
+          {{range .Statuses}}<tr>
+            <td><span class="badge {{statusBadge .Name}}">{{.Name}}</span></td>
+            <td class="num">{{human .Count}}</td>
+          </tr>{{end}}
+        </tbody>
+      </table>{{else}}<p class="chart-empty">no requests</p>{{end}}
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-header">referrers</div>
+      <div class="card-body">
+        {{if .Referrers}}<table class="table table-compact table-hover">
+          <tbody>{{range .Referrers}}<tr><td>{{.Name}}</td><td class="num">{{human .Count}}</td></tr>{{end}}</tbody>
+        </table>{{else}}<p class="chart-empty">no referrers</p>{{end}}
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-header">browsers / os</div>
+      <div class="card-body">
+        {{if .Browsers}}<p class="text-sm text-muted">browsers</p>
+        <table class="table table-compact table-hover">
+          <tbody>{{range .Browsers}}<tr><td>{{.Name}}</td><td class="num">{{human .Count}}</td></tr>{{end}}</tbody>
+        </table>{{end}}
+        {{if .OS}}<p class="text-sm text-muted">os</p>
+        <table class="table table-compact table-hover">
+          <tbody>{{range .OS}}<tr><td>{{.Name}}</td><td class="num">{{human .Count}}</td></tr>{{end}}</tbody>
+        </table>{{end}}
+        {{if not .Browsers}}<p class="chart-empty">no requests</p>{{end}}
+      </div>
+    </section>
+  </div>
+</div>
+{{end}}

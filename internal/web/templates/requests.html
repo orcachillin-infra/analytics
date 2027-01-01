@@ -1,0 +1,55 @@
+{{define "content"}}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">requests</h1>
+      <p class="text-muted text-sm">{{.Total}} matching</p>
+    </div>
+    <form method="get" action="/requests" class="requests-filter">
+      <label class="sr-only" for="host">host</label>
+      <input class="input" id="host" name="host" type="text" value="{{.Host}}" placeholder="host">
+      <label class="sr-only" for="status">status</label>
+      <input class="input" id="status" name="status" type="number" min="100" max="599" value="{{if .Status}}{{.Status}}{{end}}" placeholder="status">
+      <button class="btn btn-primary" type="submit">filter</button>
+      {{if or .Host .Status}}<a class="btn" href="/requests">clear</a>{{end}}
+    </form>
+  </div>
+
+  {{if .Error}}<div class="card notice notice-danger"><div class="card-body">{{.Error}}</div></div>{{end}}
+
+  <section class="card">
+    <div class="card-body">
+      {{if .Rows}}
+      <table class="table table-compact table-hover">
+        <thead><tr>
+          <th>time</th><th>host</th><th>method</th><th>path</th>
+          <th>status</th><th class="num">bytes</th><th class="num">duration</th>
+          <th>ip hash</th><th>user agent</th>
+        </tr></thead>
+        <tbody>
+          {{range .Rows}}<tr>
+            <td>{{datetime .TS}}</td>
+            <td>{{.Host}}</td>
+            <td>{{.Method}}</td>
+            <td>{{.Path}}</td>
+            <td><span class="badge {{statusBadge .Status}}">{{.Status}}</span></td>
+            <td class="num">{{humanBytes .BytesWritten}}</td>
+            <td class="num">{{msInt .DurationMs}}</td>
+            <td><code>{{.IPHash}}</code></td>
+            <td class="ua">{{.UserAgent}}</td>
+          </tr>{{end}}
+        </tbody>
+      </table>
+      {{else}}<div class="empty-state"><div class="empty-state-title">no requests</div></div>{{end}}
+    </div>
+  </section>
+
+  {{if gt .Pages 1}}
+  <nav class="pager" aria-label="pagination">
+    {{if .PrevURL}}<a class="btn btn-sm" href="{{.PrevURL}}">← prev</a>{{end}}
+    <span class="text-muted text-sm">page {{.Page}} of {{.Pages}}</span>
+    {{if .NextURL}}<a class="btn btn-sm" href="{{.NextURL}}">next →</a>{{end}}
+  </nav>
+  {{end}}
+</div>
+{{end}}

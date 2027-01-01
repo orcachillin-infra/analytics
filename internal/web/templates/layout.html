@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-theme="{{.DefaultTheme}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · analytics</title>
+  <link rel="icon" type="image/svg+xml" href="/_/favicon.svg">
+  <link rel="stylesheet" href="/_/shared.css">
+  <link rel="stylesheet" href="/_/app.css">
+  <script>
+    // set the theme before first paint so there's no flash
+    (function () {
+      try {
+        var saved = localStorage.getItem("analytics.theme");
+        if (saved) document.documentElement.dataset.theme = saved;
+      } catch (e) {}
+    })();
+  </script>
+  <script src="/_/htmx.min.js" defer></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="sidebar-brand brand" href="/">
+        <img src="/_/favicon.svg" alt="" width="24" height="24">
+        <span>analytics</span>
+      </a>
+
+      <a href="/" class="{{if eq .Nav "overview"}}is-active{{end}}">overview</a>
+      <a href="/requests" class="{{if eq .Nav "requests"}}is-active{{end}}">requests</a>
+
+      <div class="grow"></div>
+
+      <div class="sidebar-foot">
+        <select id="theme-picker" class="input sidebar-select" aria-label="theme">
+          {{range .Themes}}<option value="{{.}}" {{if eq . $.DefaultTheme}}selected{{end}}>{{.}}</option>{{end}}
+        </select>
+      </div>
+    </aside>
+
+    <main class="main">
+      {{template "content" .}}
+    </main>
+  </div>
+
+  <div class="toast-region"></div>
+  <script type="module" src="/_/app.js"></script>
+</body>
+</html>
