@@ -11,7 +11,10 @@ import shutil
 import sys
 from pathlib import Path
 
-BLOCK = re.compile(r"^[^\s#].*\{\s*$")
+# top-level server blocks only: named snippets `(name) {` are imported
+# into site blocks, so patching them redefines the snippet's matchers
+# whenever a snippet is imported more than once.
+BLOCK = re.compile(r"^[^(\s#].*\{\s*$")
 
 
 def patch(path: Path) -> bool:
